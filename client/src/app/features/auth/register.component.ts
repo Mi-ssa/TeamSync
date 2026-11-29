@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { hasLetter, noBlank, strongPassword } from '../../core/validators';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
@@ -17,9 +18,9 @@ export class RegisterComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   readonly form = this.fb.nonNullable.group({
-    nombre: ['', [Validators.required, Validators.maxLength(120)]],
-    correo: ['', [Validators.required, Validators.email]],
-    contrasena: ['', [Validators.required, Validators.minLength(8)]],
+    nombre: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120), noBlank, hasLetter]],
+    correo: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+    contrasena: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128), strongPassword]],
   });
   readonly error = signal('');
   readonly submitting = signal(false);

@@ -19,7 +19,7 @@ export class LoginComponent {
   private readonly route = inject(ActivatedRoute);
   readonly form = this.fb.nonNullable.group({
     correo: ['', [Validators.required, Validators.email]],
-    contrasena: ['', Validators.required],
+    contrasena: ['', [Validators.required, Validators.maxLength(128)]],
   });
   readonly error = signal('');
   readonly submitting = signal(false);

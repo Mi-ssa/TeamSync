@@ -1,4 +1,5 @@
 import os
+import warnings
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
@@ -12,7 +13,15 @@ from app.database import get_session
 from app.models import Usuario
 
 
-SECRET_KEY = os.getenv("TEAMSYNC_SECRET_KEY", "local-development-key-change-me-32")
+_CLAVE_DESARROLLO = "local-development-key-change-me-32"
+SECRET_KEY = os.getenv("TEAMSYNC_SECRET_KEY", _CLAVE_DESARROLLO)
+if SECRET_KEY == _CLAVE_DESARROLLO:
+    if os.getenv("TEAMSYNC_ENV", "").lower() in ("produccion", "production"):
+        # Con la clave de ejemplo cualquiera podría firmar tokens válidos.
+        raise RuntimeError("Define TEAMSYNC_SECRET_KEY antes de ejecutar TeamSync en producción")
+    warnings.warn("TeamSync usa la clave JWT de desarrollo; define TEAMSYNC_SECRET_KEY al desplegar", stacklevel=1)
+elif len(SECRET_KEY) < 32:
+    raise RuntimeError("TEAMSYNC_SECRET_KEY debe tener al menos 32 caracteres")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 password_hash = PasswordHash.recommended()

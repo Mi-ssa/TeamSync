@@ -22,6 +22,9 @@ from app.schemas import (
 
 router = APIRouter(tags=["Proyectos e invitaciones"])
 
+# Tamaño máximo de un equipo (incluye al líder y las invitaciones pendientes).
+MAX_INTEGRANTES = 10
+
 
 def get_accepted_participation(session: SessionDep, proyecto_id: int, usuario_id: int) -> Participacion:
     participacion = session.exec(
@@ -39,7 +42,7 @@ def get_accepted_participation(session: SessionDep, proyecto_id: int, usuario_id
 @router.post("/proyectos", response_model=ProyectoPublic, status_code=status.HTTP_201_CREATED)
 def crear_proyecto(payload: ProyectoCreate, usuario: CurrentUser, session: SessionDep) -> ProyectoPublic:
     proyecto = Proyecto(
-        nombre=payload.nombre.strip(),
+        nombre=payload.nombre,
         descripcion=payload.descripcion,
         creado_por_id=usuario.id,
     )
@@ -91,6 +94,7 @@ def invitar_integrante(
     lider = get_accepted_participation(session, proyecto_id, usuario.id)
     if lider.rol != "lider":
         raise HTTPException(status_code=403, detail="Solo el líder puede invitar integrantes")
+    exigir_proyecto_activo(proyecto)
 
     correo = str(payload.correo).strip().lower()
     invitado = session.exec(select(Usuario).where(Usuario.correo == correo)).first()
@@ -98,16 +102,26 @@ def invitar_integrante(
         raise HTTPException(status_code=404, detail="No existe un usuario registrado con ese correo")
     if invitado.id == usuario.id:
         raise HTTPException(status_code=409, detail="No puedes invitarte a tu propio proyecto")
-    existente = session.exec(
-        select(Participacion).where(
-            Participacion.proyecto_id == proyecto_id,
-            Participacion.usuario_id == invitado.id,
-        )
-    ).first()
-    if existente:
+    if not invitado.activo:
+        raise HTTPException(status_code=409, detail="Esa cuenta está desactivada; no se puede invitar")
+    participaciones = session.exec(select(Participacion).where(Participacion.proyecto_id == proyecto_id)).all()
+    existente = next((p for p in participaciones if p.usuario_id == invitado.id), None)
+    if existente is not None and existente.estado != "rechazada":
         raise HTTPException(status_code=409, detail="El usuario ya tiene una invitación o participación")
+    ocupados = sum(1 for p in participaciones if p.estado in ("aceptada", "pendiente"))
+    if ocupados >= MAX_INTEGRANTES:
+        raise HTTPException(
+            status_code=409, detail=f"El equipo ya tiene el máximo de {MAX_INTEGRANTES} integrantes e invitaciones"
+        )
 
-    participacion = Participacion(proyecto_id=proyecto_id, usuario_id=invitado.id)
+    if existente is not None:
+        # Quien rechazó antes puede volver a recibir una invitación.
+        participacion = existente
+        participacion.estado = "pendiente"
+        participacion.respondido_en = None
+        participacion.creado_en = datetime.now(timezone.utc)
+    else:
+        participacion = Participacion(proyecto_id=proyecto_id, usuario_id=invitado.id)
     session.add(participacion)
     notificar(
         session,
@@ -134,6 +148,8 @@ def responder_invitacion(
     proyecto = session.get(Proyecto, participacion.proyecto_id)
     if proyecto is None:
         raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+    if payload.respuesta == "aceptar" and proyecto.estado != "activo":
+        raise HTTPException(status_code=409, detail="El proyecto ya concluyó; no puedes unirte")
     participacion.estado = "aceptada" if payload.respuesta == "aceptar" else "rechazada"
     participacion.respondido_en = datetime.now(timezone.utc)
     session.add(participacion)

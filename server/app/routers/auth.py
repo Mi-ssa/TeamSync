@@ -1,4 +1,6 @@
 import os
+import threading
+import time
 
 from fastapi import APIRouter, HTTPException, status
 from sqlmodel import select
@@ -36,12 +38,47 @@ def register(payload: RegisterRequest, session: SessionDep) -> Usuario:
     return usuario
 
 
+# Freno a quien intenta adivinar contraseñas: tras varios intentos fallidos con el
+# mismo correo, se bloquea el inicio de sesión de ese correo por unos minutos.
+MAX_INTENTOS = 5
+VENTANA_SEGUNDOS = 15 * 60
+_fallos: dict[str, list[float]] = {}
+_candado = threading.Lock()
+
+
+def _fallos_recientes(correo: str, ahora: float) -> list[float]:
+    recientes = [t for t in _fallos.get(correo, []) if ahora - t < VENTANA_SEGUNDOS]
+    if recientes:
+        _fallos[correo] = recientes
+    else:
+        _fallos.pop(correo, None)
+    return recientes
+
+
+def reiniciar_intentos() -> None:
+    with _candado:
+        _fallos.clear()
+
+
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, session: SessionDep) -> TokenResponse:
     correo = str(payload.correo).strip().lower()
+    ahora = time.monotonic()
+    with _candado:
+        recientes = _fallos_recientes(correo, ahora)
+        if len(recientes) >= MAX_INTENTOS:
+            minutos = max(1, round((VENTANA_SEGUNDOS - (ahora - recientes[0])) / 60))
+            raise HTTPException(
+                status_code=429,
+                detail=f"Demasiados intentos fallidos. Espera {minutos} min antes de volver a intentarlo.",
+            )
     usuario = session.exec(select(Usuario).where(Usuario.correo == correo)).first()
     if usuario is None or not verify_password(payload.contrasena, usuario.contrasena_hash):
+        with _candado:
+            _fallos.setdefault(correo, []).append(ahora)
         raise HTTPException(status_code=401, detail="Correo o contraseña incorrectos")
+    with _candado:
+        _fallos.pop(correo, None)
     if not usuario.activo:
         raise HTTPException(status_code=403, detail="Tu cuenta está desactivada; contacta al administrador")
     return TokenResponse(access_token=create_access_token(usuario.id))

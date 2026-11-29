@@ -37,23 +37,29 @@
       <form class="form-stack" [formGroup]="form" (ngSubmit)="submit()">
         <div class="field">
           <label for="nombre">Nombre completo</label>
-          <input id="nombre" type="text" formControlName="nombre" autocomplete="name" placeholder="¿Cómo te llamas?" />
+          <input id="nombre" type="text" formControlName="nombre" maxlength="120" autocomplete="name" placeholder="¿Cómo te llamas?" />
           @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
-            <span class="field-error">Escribe tu nombre (máximo 120 caracteres).</span>
+            <span class="field-error">Escribe tu nombre con letras (de 2 a 120 caracteres).</span>
           }
         </div>
         <div class="field">
           <label for="correo">Correo electrónico</label>
-          <input id="correo" type="email" formControlName="correo" autocomplete="email" placeholder="tu@equipo.com" />
+          <input id="correo" type="email" formControlName="correo" maxlength="254" autocomplete="email" placeholder="tu@equipo.com" />
           @if (form.controls.correo.touched && form.controls.correo.invalid) {
             <span class="field-error">Ingresa un correo válido.</span>
           }
         </div>
         <div class="field">
           <label for="contrasena">Contraseña</label>
-          <input id="contrasena" type="password" formControlName="contrasena" autocomplete="new-password" placeholder="Al menos 8 caracteres" />
+          <input id="contrasena" type="password" formControlName="contrasena" maxlength="128" autocomplete="new-password" placeholder="Al menos 8 caracteres" />
           @if (form.controls.contrasena.touched && form.controls.contrasena.invalid) {
-            <span class="field-error">Usa al menos 8 caracteres.</span>
+            <span class="field-error">
+              @if (form.controls.contrasena.hasError('weak')) {
+                Esa contraseña es demasiado fácil de adivinar; usa caracteres más variados.
+              } @else {
+                Usa de 8 a 128 caracteres, con letras y al menos un número o símbolo.
+              }
+            </span>
           }
         </div>
         @if (error()) {

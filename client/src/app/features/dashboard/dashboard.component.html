@@ -121,12 +121,12 @@
           <label for="project-name">Nombre del proyecto</label>
           <input id="project-name" formControlName="nombre" maxlength="160" placeholder="Ej. Feria de ciencias" />
           @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
-            <span class="field-error">Escribe un nombre de proyecto.</span>
+            <span class="field-error">Escribe un nombre de proyecto con letras (máximo 160 caracteres).</span>
           }
         </div>
         <div class="field">
           <label for="project-description">Descripción <span class="optional">(opcional)</span></label>
-          <textarea id="project-description" formControlName="descripcion" placeholder="¿Qué quieren lograr juntos?"></textarea>
+          <textarea id="project-description" formControlName="descripcion" maxlength="2000" placeholder="¿Qué quieren lograr juntos?"></textarea>
         </div>
         <div class="form-actions">
           <button class="button button-secondary" type="button" (click)="closeProjectModal()">Cancelar</button>

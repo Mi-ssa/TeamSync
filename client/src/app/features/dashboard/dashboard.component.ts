@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { hasLetter, noBlank } from '../../core/validators';
 import { RouterLink } from '@angular/router';
 import { finalize, interval } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
@@ -25,8 +26,8 @@ export class DashboardComponent implements OnInit {
   readonly respondingId = signal<number | null>(null);
   readonly error = signal('');
   readonly form = this.fb.nonNullable.group({
-    nombre: ['', [Validators.required, Validators.maxLength(160)]],
-    descripcion: [''],
+    nombre: ['', [Validators.required, Validators.maxLength(160), noBlank, hasLetter]],
+    descripcion: ['', Validators.maxLength(2000)],
   });
 
   ngOnInit(): void {

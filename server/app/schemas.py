@@ -1,23 +1,23 @@
 from typing import Annotated, Literal
 
-from pydantic import StringConstraints
 from sqlmodel import Field, SQLModel
 
 from app.models import Actividad, Avance, Participacion, Proyecto
+from app.validacion import Contrasena, ContrasenaLogin, Correo, Puntos, UrlEvidencia, texto, texto_opcional
 
 
-Email = Annotated[str, StringConstraints(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=254)]
+Email = Correo
 
 
 class RegisterRequest(SQLModel):
-    nombre: str = Field(min_length=1, max_length=120)
+    nombre: Annotated[str, texto(120, minimo=2, requiere_letra=True)]
     correo: Email
-    contrasena: str = Field(min_length=8, max_length=128)
+    contrasena: Contrasena
 
 
 class LoginRequest(SQLModel):
     correo: Email
-    contrasena: str
+    contrasena: ContrasenaLogin
 
 
 class UsuarioPublic(SQLModel):
@@ -34,8 +34,8 @@ class TokenResponse(SQLModel):
 
 
 class ProyectoCreate(SQLModel):
-    nombre: str = Field(min_length=1, max_length=160)
-    descripcion: str | None = None
+    nombre: Annotated[str, texto(160, requiere_letra=True)]
+    descripcion: Annotated[str | None, texto_opcional(2000)] = None
 
 
 class ProyectoPublic(SQLModel):
@@ -103,10 +103,10 @@ class ProyectoListResponse(SQLModel):
 
 
 class ActividadCreate(SQLModel):
-    nombre: str = Field(min_length=1, max_length=160)
-    descripcion: str | None = None
-    puntos_acordados: float = Field(ge=0)
-    responsable_id: int
+    nombre: Annotated[str, texto(160, requiere_letra=True)]
+    descripcion: Annotated[str | None, texto_opcional(1000)] = None
+    puntos_acordados: Puntos
+    responsable_id: int = Field(gt=0)
 
 
 class ActividadPublic(SQLModel):
@@ -148,13 +148,13 @@ class ActividadPublic(SQLModel):
 
 
 class AvanceCreate(SQLModel):
-    descripcion: str = Field(min_length=1, max_length=4000)
-    url_evidencia: str | None = None
+    descripcion: Annotated[str, texto(4000, multilinea=True)]
+    url_evidencia: UrlEvidencia = None
 
 
 class AvanceDecision(SQLModel):
     estado: Literal["aprobado", "rechazado"]
-    comentario: str | None = Field(default=None, max_length=1000)
+    comentario: Annotated[str | None, texto_opcional(1000)] = None
 
 
 class AvancePublic(SQLModel):
@@ -207,7 +207,7 @@ class MisAgradecimientosResponse(SQLModel):
 
 
 class AgradecimientoCreate(SQLModel):
-    mensaje: str = Field(max_length=280)
+    mensaje: Annotated[str, texto(280)]
 
 
 AvancePublic.model_rebuild()
@@ -217,18 +217,18 @@ AvancePublic.model_rebuild()
 
 
 class VotoCreate(SQLModel):
-    puntos: float = Field(ge=0, le=1000)
+    puntos: Puntos
 
 
 class EvaluacionCreate(SQLModel):
-    evaluado_id: int
+    evaluado_id: int = Field(gt=0)
     comunicacion: int = Field(ge=1, le=5)
     calidad: int = Field(ge=1, le=5)
     compromiso: int = Field(ge=1, le=5)
     confirma_aporte: bool = True
-    comentario: str | None = Field(default=None, max_length=1000)
-    fortaleza: str | None = Field(default=None, max_length=500)
-    mejora: str | None = Field(default=None, max_length=500)
+    comentario: Annotated[str | None, texto_opcional(1000)] = None
+    fortaleza: Annotated[str | None, texto_opcional(500)] = None
+    mejora: Annotated[str | None, texto_opcional(500)] = None
 
 
 class EvaluacionPublic(SQLModel):
