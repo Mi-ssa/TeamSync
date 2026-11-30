@@ -170,7 +170,7 @@ def revisar_avance(
             session,
             ids_miembros(session, actividad.proyecto_id),
             "checkin",
-            f"Ya puedes hacer tu check-in de la fase {actividad.fase}",
+            f"Ya puedes hacer tu revisión entre pares de la fase {actividad.fase}",
             "Hay trabajo aprobado: confirma el aporte de tus compañeros y califícalos.",
             enlace_proyecto(actividad.proyecto_id, "contribuciones"),
         )

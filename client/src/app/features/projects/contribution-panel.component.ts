@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HelpTipComponent } from '../../core/help-tip.component';
 import { finalize, forkJoin, of } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
@@ -18,7 +19,7 @@ type Confirmation = 'cerrar' | 'concluir' | null;
 @Component({
   selector: 'app-contribution-panel',
   standalone: true,
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, HelpTipComponent],
   templateUrl: './contribution-panel.component.html',
 })
 export class ContributionPanelComponent {
@@ -146,7 +147,7 @@ export class ContributionPanelComponent {
       .pipe(finalize(() => this.saving.set(null)))
       .subscribe({
         next: () => {
-          this.message.set('Check-in guardado.');
+          this.message.set('Revisión guardada.');
           delete this.drafts[memberId];
           this.load();
         },

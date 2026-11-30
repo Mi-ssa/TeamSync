@@ -52,6 +52,8 @@ export class ActividadService {
     descripcion: string | null;
     puntos_acordados: number;
     responsable_id: number;
+    fecha_limite: string | null;
+    propuesta_visible: boolean;
   }): Observable<Activity> {
     return this.http.post<Activity>(`${API_URL}/proyectos/${projectId}/actividades`, payload).pipe(
       tap((activity) => this.activities.update((current) => [...current, activity])),

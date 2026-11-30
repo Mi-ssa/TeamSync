@@ -85,11 +85,19 @@ def votos_de(session: Session, actividad_id: int) -> list[VotoPuntos]:
 def actividad_public(session: Session, actividad: Actividad, usuario_id: int) -> ActividadPublic:
     votos = votos_de(session, actividad.id)
     mi_voto = next((voto.puntos for voto in votos if voto.usuario_id == usuario_id), None)
+    proyecto = session.get(Proyecto, actividad.proyecto_id)
+    # Si el líder no compartió su propuesta, el resto vota sin verla (evita que todos copien su número).
+    ocultar = (
+        actividad.estado == "votacion"
+        and not actividad.propuesta_visible
+        and (proyecto is None or proyecto.creado_por_id != usuario_id)
+    )
     return ActividadPublic.from_model(
         actividad,
         votos_emitidos=len(votos),
         votos_requeridos=len(miembros_aceptados(session, actividad.proyecto_id)),
         mi_voto=mi_voto,
+        ocultar_propuesta=ocultar,
     )
 
 

@@ -1,13 +1,14 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, status
-from sqlmodel import select
+from sqlmodel import func, select
 
 from app.auth import CurrentUser, SessionDep
 from app.models import Actividad, Participacion, Proyecto, Usuario, VotoPuntos
 from app.notificaciones import enlace_proyecto, ids_miembros, notificar, notificar_varios
 from app.reglas import actividad_public, exigir_proyecto_activo, miembros_aceptados
 from app.schemas import (
+    CandidatoInvitacion,
     ActividadCreate,
     ActividadPublic,
     IntegrantePublic,
@@ -21,6 +22,14 @@ from app.schemas import (
 
 
 router = APIRouter(tags=["Proyectos e invitaciones"])
+
+
+def normalizar_nombre(nombre: str) -> str:
+    return " ".join(nombre.split()).casefold()
+
+
+def texto_fecha(fecha) -> str:
+    return f"; entrega a más tardar el {fecha.strftime('%d/%m/%Y')}" if fecha else ""
 
 # Tamaño máximo de un equipo (incluye al líder y las invitaciones pendientes).
 MAX_INTEGRANTES = 10
@@ -158,8 +167,17 @@ def responder_invitacion(
             session,
             proyecto.creado_por_id,
             "equipo",
-            f"{usuario.nombre} se unió a «{proyecto.nombre}»",
-            "Ya puedes asignarle actividades.",
+            f"{usuario.nombre} aceptó tu invitación a «{proyecto.nombre}»",
+            "Ya forma parte del equipo; puedes asignarle actividades.",
+            enlace_proyecto(proyecto.id, "integrantes"),
+        )
+    else:
+        notificar(
+            session,
+            proyecto.creado_por_id,
+            "equipo",
+            f"{usuario.nombre} rechazó tu invitación a «{proyecto.nombre}»",
+            "Si fue un error, puedes volver a invitarle desde Integrantes.",
             enlace_proyecto(proyecto.id, "integrantes"),
         )
     session.commit()
@@ -202,6 +220,40 @@ def listar_integrantes(proyecto_id: int, usuario: CurrentUser, session: SessionD
     return integrantes
 
 
+@router.get("/proyectos/{proyecto_id}/candidatos", response_model=list[CandidatoInvitacion])
+def buscar_candidatos(
+    proyecto_id: int, q: str, usuario: CurrentUser, session: SessionDep
+) -> list[CandidatoInvitacion]:
+    """Sugerencias mientras el líder escribe el correo: cuentas activas que aún no están en el equipo."""
+    proyecto = session.get(Proyecto, proyecto_id)
+    if proyecto is None:
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+    if get_accepted_participation(session, proyecto_id, usuario.id).rol != "lider":
+        raise HTTPException(status_code=403, detail="Solo el líder puede invitar integrantes")
+    texto = q.strip().lower()
+    # Se exigen 3 caracteres para no listar cuentas con una sola letra.
+    if len(texto) < 3 or len(texto) > 254:
+        return []
+    ocupados = {
+        p.usuario_id
+        for p in session.exec(select(Participacion).where(Participacion.proyecto_id == proyecto_id)).all()
+        if p.estado in ("aceptada", "pendiente")
+    }
+    patron = f"%{texto.replace('%', '').replace('_', '')}%"
+    usuarios = session.exec(
+        select(Usuario)
+        .where(Usuario.activo == True)  # noqa: E712 (comparación de SQL)
+        .where(Usuario.correo.like(patron) | func.lower(Usuario.nombre).like(patron))
+        .order_by(Usuario.correo)
+        .limit(15)
+    ).all()
+    return [
+        CandidatoInvitacion(id=u.id, nombre=u.nombre, correo=u.correo)
+        for u in usuarios
+        if u.id not in ocupados
+    ][:6]
+
+
 @router.post(
     "/proyectos/{proyecto_id}/actividades",
     response_model=ActividadPublic,
@@ -226,6 +278,15 @@ def crear_actividad(
     ).first()
     if responsable is None:
         raise HTTPException(status_code=400, detail="El responsable debe ser integrante aceptado del proyecto")
+    # Evita actividades duplicadas en la misma fase (mismo nombre sin importar mayúsculas ni espacios).
+    clave = normalizar_nombre(payload.nombre)
+    existentes = session.exec(
+        select(Actividad).where(Actividad.proyecto_id == proyecto_id, Actividad.fase == proyecto.fase_actual)
+    ).all()
+    if any(normalizar_nombre(a.nombre) == clave for a in existentes):
+        raise HTTPException(
+            status_code=409, detail=f"Ya existe una actividad llamada «{payload.nombre}» en esta fase"
+        )
 
     actividad = Actividad(
         proyecto_id=proyecto_id,
@@ -234,6 +295,8 @@ def crear_actividad(
         descripcion=payload.descripcion,
         puntos_acordados=payload.puntos_acordados,
         fase=proyecto.fase_actual,
+        fecha_limite=payload.fecha_limite,
+        propuesta_visible=payload.propuesta_visible,
     )
     # Historia 3: si hay más integrantes, los puntos del líder son solo una propuesta
     # (su voto) y el equipo vota antes de que la actividad se pueda trabajar.
@@ -248,7 +311,11 @@ def crear_actividad(
             ids_miembros(session, proyecto_id, excepto=usuario.id),
             "votacion",
             f"Vota los puntos de «{actividad.nombre}»",
-            f"{usuario.nombre} propuso {payload.puntos_acordados:g} puntos en «{proyecto.nombre}». Da tu voto.",
+            (
+                f"{usuario.nombre} propuso {payload.puntos_acordados:g} puntos en «{proyecto.nombre}». Da tu voto."
+                if payload.propuesta_visible
+                else f"{usuario.nombre} definió una actividad en «{proyecto.nombre}». Da tu voto sin ver su propuesta."
+            ),
             enlace_proyecto(proyecto_id, "actividades"),
         )
     elif actividad.responsable_id != usuario.id:
@@ -257,7 +324,7 @@ def crear_actividad(
             actividad.responsable_id,
             "actividad",
             f"Te asignaron «{actividad.nombre}»",
-            f"Vale {actividad.puntos_acordados:g} puntos en «{proyecto.nombre}».",
+            f"Vale {actividad.puntos_acordados:g} puntos en «{proyecto.nombre}»{texto_fecha(actividad.fecha_limite)}.",
             enlace_proyecto(proyecto_id, "actividades"),
         )
     session.commit()

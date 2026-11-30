@@ -3,7 +3,16 @@ from typing import Annotated, Literal
 from sqlmodel import Field, SQLModel
 
 from app.models import Actividad, Avance, Participacion, Proyecto
-from app.validacion import Contrasena, ContrasenaLogin, Correo, Puntos, UrlEvidencia, texto, texto_opcional
+from app.validacion import (
+    Contrasena,
+    ContrasenaLogin,
+    Correo,
+    FechaLimite,
+    Puntos,
+    UrlEvidencia,
+    texto,
+    texto_opcional,
+)
 
 
 Email = Correo
@@ -107,6 +116,8 @@ class ActividadCreate(SQLModel):
     descripcion: Annotated[str | None, texto_opcional(1000)] = None
     puntos_acordados: Puntos
     responsable_id: int = Field(gt=0)
+    fecha_limite: FechaLimite = None
+    propuesta_visible: bool = True
 
 
 class ActividadPublic(SQLModel):
@@ -115,12 +126,15 @@ class ActividadPublic(SQLModel):
     responsable_id: int
     nombre: str
     descripcion: str | None
-    puntos_acordados: float
+    # Durante la votación puede ser None: el líder decidió no mostrar su propuesta.
+    puntos_acordados: float | None
     estado: str
     fase: int = 1
     votos_emitidos: int = 0
     votos_requeridos: int = 0
     mi_voto: float | None = None
+    fecha_limite: str | None = None
+    propuesta_visible: bool = True
     creado_en: str
 
     @classmethod
@@ -130,6 +144,7 @@ class ActividadPublic(SQLModel):
         votos_emitidos: int = 0,
         votos_requeridos: int = 0,
         mi_voto: float | None = None,
+        ocultar_propuesta: bool = False,
     ) -> "ActividadPublic":
         return cls(
             id=actividad.id,
@@ -137,12 +152,14 @@ class ActividadPublic(SQLModel):
             responsable_id=actividad.responsable_id,
             nombre=actividad.nombre,
             descripcion=actividad.descripcion,
-            puntos_acordados=actividad.puntos_acordados,
+            puntos_acordados=None if ocultar_propuesta else actividad.puntos_acordados,
             estado=actividad.estado,
             fase=actividad.fase,
             votos_emitidos=votos_emitidos,
             votos_requeridos=votos_requeridos,
             mi_voto=mi_voto,
+            fecha_limite=actividad.fecha_limite.isoformat() if actividad.fecha_limite else None,
+            propuesta_visible=actividad.propuesta_visible,
             creado_en=actividad.creado_en.isoformat(),
         )
 
@@ -214,6 +231,12 @@ AvancePublic.model_rebuild()
 
 
 # --- Iteración 2 -----------------------------------------------------------
+
+
+class CandidatoInvitacion(SQLModel):
+    id: int
+    nombre: str
+    correo: str
 
 
 class VotoCreate(SQLModel):

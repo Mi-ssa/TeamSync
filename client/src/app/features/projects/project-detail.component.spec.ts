@@ -68,6 +68,8 @@ function activity(id: number, points: number, estado: Activity['estado']): Activ
     votos_emitidos: 0,
     votos_requeridos: 0,
     mi_voto: null,
+    fecha_limite: null,
+    propuesta_visible: true,
     creado_en: '',
   };
 }

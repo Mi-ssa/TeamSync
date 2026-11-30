@@ -5,6 +5,7 @@
 @import './app/features/auth/auth.styles.css';
 @import './app/features/projects/theme-bosque.css';
 @import './app/core/notifications.styles.css';
+@import './app/core/help-tip.styles.css';
 
 :root {
   color-scheme: light;
