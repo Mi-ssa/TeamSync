@@ -2,6 +2,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MAX_PUNTOS, hasLetter, noBlank } from '../../core/validators';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, forkJoin, interval } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
@@ -123,17 +124,17 @@ export class ProjectDetailComponent implements OnInit {
   private projectId = 0;
 
   readonly inviteForm = this.fb.nonNullable.group({
-    correo: ['', [Validators.required, Validators.email]],
+    correo: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
   });
   readonly activityForm = this.fb.nonNullable.group({
-    nombre: ['', [Validators.required, Validators.maxLength(160)]],
-    descripcion: [''],
-    puntos_acordados: [1, [Validators.required, Validators.min(0)]],
+    nombre: ['', [Validators.required, Validators.maxLength(160), noBlank, hasLetter]],
+    descripcion: ['', Validators.maxLength(1000)],
+    puntos_acordados: [1, [Validators.required, Validators.min(0.5), Validators.max(MAX_PUNTOS)]],
     responsable_id: ['', Validators.required],
   });
   readonly advanceForm = this.fb.nonNullable.group({
-    descripcion: ['', [Validators.required, Validators.maxLength(4000)]],
-    url_evidencia: ['', Validators.pattern(/^$|^https?:\/\/.+/i)],
+    descripcion: ['', [Validators.required, Validators.maxLength(4000), noBlank]],
+    url_evidencia: ['', [Validators.maxLength(500), Validators.pattern(/^\s*$|^\s*https?:\/\/[^\s/]+\S*\s*$/i)]],
   });
 
   ngOnInit(): void {
@@ -291,7 +292,10 @@ export class ProjectDetailComponent implements OnInit {
 
   vote(activity: Activity): void {
     const puntos = this.voteValue(activity);
-    if (!(puntos >= 0) || this.voting()) {
+    if (!(puntos > 0 && puntos <= MAX_PUNTOS) || this.voting()) {
+      if (!this.voting()) {
+        this.error.set(`Vota con un número mayor que 0 y hasta ${MAX_PUNTOS} puntos.`);
+      }
       return;
     }
     this.voting.set(activity.id);

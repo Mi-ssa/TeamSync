@@ -39,6 +39,8 @@ def ver_contribucion(
 ) -> ContribucionResponse:
     proyecto = get_proyecto(session, proyecto_id)
     participacion = get_accepted_participation(session, proyecto_id, usuario.id)
+    if fase is not None and not 1 <= fase <= proyecto.fase_actual:
+        raise HTTPException(status_code=400, detail=f"La fase debe estar entre 1 y {proyecto.fase_actual}")
     return contribucion_response(session, proyecto, usuario.id, participacion.rol, fase)
 
 

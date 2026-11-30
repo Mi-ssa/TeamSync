@@ -159,16 +159,16 @@
             <form class="activity-form" [formGroup]="activityForm" (ngSubmit)="createActivity()">
               <div class="field">
                 <label for="activity-name">Nombre</label>
-                <input id="activity-name" formControlName="nombre" placeholder="Ej. Investigar materiales" />
+                <input id="activity-name" formControlName="nombre" maxlength="160" placeholder="Ej. Investigar materiales" />
               </div>
               <div class="field">
                 <label for="activity-description">Descripción <span class="optional">(opcional)</span></label>
-                <input id="activity-description" formControlName="descripcion" placeholder="¿Qué debe entregarse?" />
+                <input id="activity-description" formControlName="descripcion" maxlength="1000" placeholder="¿Qué debe entregarse?" />
               </div>
               <div class="activity-form-row">
                 <div class="field">
                   <label for="activity-points">Puntos propuestos (tu voto)</label>
-                  <input id="activity-points" type="number" min="0" step="0.5" formControlName="puntos_acordados" />
+                  <input id="activity-points" type="number" min="0.5" max="1000" step="0.5" formControlName="puntos_acordados" />
                 </div>
                 <div class="field">
                   <label for="activity-member">Responsable</label>
@@ -181,7 +181,7 @@
                 </div>
               </div>
               @if (activityForm.touched && activityForm.invalid) {
-                <p class="field-error">Completa el nombre, los puntos y el responsable.</p>
+                <p class="field-error">Completa el nombre (con letras), los puntos (de 0.5 a 1000) y el responsable.</p>
               }
               <div class="form-actions">
                 <button class="button button-secondary" type="button" (click)="showActivityForm.set(false)">Cancelar</button>
@@ -223,7 +223,7 @@
                     </p>
                     <div class="vote-actions">
                       <label class="sr-only" [for]="'vote-' + activity.id">Puntos</label>
-                      <input [id]="'vote-' + activity.id" type="number" min="0" step="0.5" [value]="voteValue(activity)" (input)="setVote(activity, $any($event.target).value)" />
+                      <input [id]="'vote-' + activity.id" type="number" min="0.5" max="1000" step="0.5" [value]="voteValue(activity)" (input)="setVote(activity, $any($event.target).value)" />
                       <button class="button button-small" type="button" [disabled]="voting() === activity.id" (click)="vote(activity)">{{ activity.mi_voto !== null ? 'Cambiar voto' : 'Votar' }}</button>
                       @if (isLeader()) {
                         <button class="button button-secondary button-small" type="button" [disabled]="voting() === activity.id || activity.votos_emitidos * 2 <= activity.votos_requeridos" (click)="closeVote(activity)">Cerrar votación</button>
@@ -320,11 +320,11 @@
                     <form class="advance-form" [formGroup]="advanceForm" (ngSubmit)="submitAdvance(activity.id)">
                       <div class="field">
                         <label [for]="'advance-description-' + activity.id">Cuéntanos qué avanzaste</label>
-                        <textarea [id]="'advance-description-' + activity.id" formControlName="descripcion" placeholder="Describe tu contribución y lo que completaste…"></textarea>
+                        <textarea [id]="'advance-description-' + activity.id" formControlName="descripcion" maxlength="4000" placeholder="Describe tu contribución y lo que completaste…"></textarea>
                       </div>
                       <div class="field">
                         <label [for]="'advance-link-' + activity.id">Enlace de evidencia <span class="optional">(opcional)</span></label>
-                        <input [id]="'advance-link-' + activity.id" type="url" formControlName="url_evidencia" placeholder="https://…" />
+                        <input [id]="'advance-link-' + activity.id" type="url" formControlName="url_evidencia" maxlength="500" placeholder="https://…" />
                         @if (advanceForm.controls.url_evidencia.touched && advanceForm.controls.url_evidencia.invalid) {
                           <span class="field-error">Usa un enlace que comience con http:// o https://.</span>
                         }
@@ -379,7 +379,7 @@
             <form class="invite-form" [formGroup]="inviteForm" (ngSubmit)="invite()">
                 <div class="field">
                   <label for="invite-email">Correo electrónico</label>
-                  <input id="invite-email" type="email" formControlName="correo" placeholder="compañero@equipo.com" />
+                  <input id="invite-email" type="email" formControlName="correo" maxlength="254" placeholder="compañero@equipo.com" />
                 </div>
                 <button class="button invite-button" type="submit" [disabled]="inviting()">{{ inviting() ? 'Enviando…' : 'Enviar invitación' }}</button>
               </form>

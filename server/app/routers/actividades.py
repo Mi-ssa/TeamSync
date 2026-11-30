@@ -7,7 +7,7 @@ from app.auth import CurrentUser, SessionDep
 from app.agradecimientos import motivo_mensaje_insuficiente
 from app.models import Actividad, Agradecimiento, Avance, Proyecto, Usuario, VotoPuntos
 from app.notificaciones import enlace_proyecto, ids_miembros, notificar, notificar_varios
-from app.reglas import acordar_puntos, actividad_public, miembros_aceptados, votos_de
+from app.reglas import acordar_puntos, actividad_public, exigir_proyecto_activo, get_proyecto, miembros_aceptados, votos_de
 from app.routers.proyectos import get_accepted_participation
 from app.schemas import (
     ActividadPublic,
@@ -75,7 +75,7 @@ def registrar_avance(
     avance = Avance(
         actividad_id=actividad_id,
         usuario_id=usuario.id,
-        descripcion=payload.descripcion.strip(),
+        descripcion=payload.descripcion,
         url_evidencia=payload.url_evidencia,
     )
     session.add(avance)
@@ -132,8 +132,12 @@ def revisar_avance(
         raise HTTPException(status_code=403, detail="Solo el líder puede revisar avances")
     if avance.estado != "pendiente":
         raise HTTPException(status_code=409, detail="El avance ya fue revisado")
+    proyecto = get_proyecto(session, actividad.proyecto_id)
+    exigir_proyecto_activo(proyecto)
+    if actividad.fase != proyecto.fase_actual:
+        raise HTTPException(status_code=409, detail="Ese avance es de una fase que ya se cerró")
 
-    comentario = (payload.comentario or "").strip() or None
+    comentario = payload.comentario
     if payload.estado == "rechazado" and comentario is None:
         raise HTTPException(status_code=400, detail="Escribe un comentario para explicar el rechazo")
 
@@ -183,6 +187,7 @@ def votar_puntos(
     if actividad is None:
         raise HTTPException(status_code=404, detail="Actividad no encontrada")
     get_accepted_participation(session, actividad.proyecto_id, usuario.id)
+    exigir_proyecto_activo(get_proyecto(session, actividad.proyecto_id))
     if actividad.estado != "votacion":
         raise HTTPException(status_code=409, detail="La votación de puntos ya cerró")
     voto = next((v for v in votos_de(session, actividad_id) if v.usuario_id == usuario.id), None)
@@ -207,6 +212,7 @@ def cerrar_votacion(actividad_id: int, usuario: CurrentUser, session: SessionDep
     participacion = get_accepted_participation(session, actividad.proyecto_id, usuario.id)
     if participacion.rol != "lider":
         raise HTTPException(status_code=403, detail="Solo el líder puede cerrar la votación")
+    exigir_proyecto_activo(get_proyecto(session, actividad.proyecto_id))
     if actividad.estado != "votacion":
         raise HTTPException(status_code=409, detail="La votación de puntos ya cerró")
     emitidos = len(votos_de(session, actividad_id))
@@ -230,6 +236,8 @@ def agradecer_avance(
     if avance is None:
         raise HTTPException(status_code=404, detail="Avance no encontrado")
     actividad = session.get(Actividad, avance.actividad_id)
+    if actividad is None:
+        raise HTTPException(status_code=404, detail="Actividad no encontrada")
     get_accepted_participation(session, actividad.proyecto_id, usuario.id)
     if avance.usuario_id == usuario.id:
         raise HTTPException(status_code=403, detail="No puedes agradecerte a ti mismo")

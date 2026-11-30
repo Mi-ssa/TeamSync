@@ -47,7 +47,7 @@
         </div>
         <div class="field">
           <label for="contrasena">Contraseña</label>
-          <input id="contrasena" type="password" formControlName="contrasena" autocomplete="current-password" placeholder="Tu contraseña" />
+          <input id="contrasena" type="password" formControlName="contrasena" maxlength="128" autocomplete="current-password" placeholder="Tu contraseña" />
         </div>
         @if (error()) {
           <p class="error-message" role="alert">{{ error() }}</p>
