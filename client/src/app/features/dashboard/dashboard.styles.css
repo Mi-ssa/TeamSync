@@ -338,47 +338,10 @@
   margin-left: 3px;
 }
 
-.new-project-card {
-  align-items: center;
-  background: transparent;
-  border: 1px dashed #cbcfcd;
-  border-radius: 6px;
-  color: var(--muted);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 175px;
-  padding: 15px;
-  transition: background 0.15s, border-color 0.15s;
-}
 
-.new-project-card:hover {
-  background: var(--subtle);
-  border-color: var(--primary);
-}
 
-.new-project-plus {
-  align-items: center;
-  background: var(--lavender);
-  border-radius: 50%;
-  color: var(--primary);
-  display: flex;
-  font-size: 23px;
-  height: 36px;
-  justify-content: center;
-  margin-bottom: 12px;
-  width: 36px;
-}
 
-.new-project-card strong {
-  color: var(--ink);
-  font-size: 10px;
-  margin-bottom: 5px;
-}
 
-.new-project-card > span:last-child {
-  font-size: 8px;
-}
 
 .loading-state {
   align-items: center;

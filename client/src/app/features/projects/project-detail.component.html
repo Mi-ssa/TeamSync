@@ -101,7 +101,6 @@
               <span class="member-avatar member-tone-{{ member.id % 4 }}" [title]="member.nombre">{{ member.nombre.charAt(0).toUpperCase() }}</span>
             }
           </div>
-          <button class="button button-secondary button-small" type="button" (click)="go('integrantes')">Ver integrantes</button>
           <div class="overview-stats">
             <span><b>{{ countByState('votacion') }}</b> en votación</span>
             <span><b>{{ countByState('pendiente') }}</b> en curso</span>

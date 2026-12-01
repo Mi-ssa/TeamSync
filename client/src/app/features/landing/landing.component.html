@@ -27,9 +27,6 @@
           desde un solo espacio.
         </p>
         <div class="hero-actions">
-          <a class="landing-button landing-button-primary" routerLink="/registro">
-            Crear proyecto gratis <span aria-hidden="true">→</span>
-          </a>
           <a class="landing-button landing-button-outline" href="#demo">
             <span class="play-icon" aria-hidden="true">▶</span> Ver cómo funciona
           </a>
@@ -65,7 +62,7 @@
               <span class="preview-tag preview-tag-review">En revisión</span>
             </div>
             <div class="preview-review">
-              <div class="preview-review-title"><span>Revisión del líder</span><span>Acción pendiente</span></div>
+              <div class="preview-review-title"><span>Revisión entre pares</span><span>Acción pendiente</span></div>
               <div class="preview-review-line"></div>
               <div class="preview-review-line short"></div>
               <span class="preview-review-button">Revisar avance <b>→</b></span>
@@ -111,8 +108,8 @@
         <article class="feature-card feature-amber">
           <span class="feature-icon" aria-hidden="true">✓</span>
           <h3>Revisión transparente</h3>
-          <p>El líder aprueba o rechaza los avances y el estado queda asociado a la actividad.</p>
-          <span class="feature-link">Validación del líder <b>→</b></span>
+          <p>Otro integrante del equipo aprueba o rechaza cada avance, y el estado queda asociado a la actividad.</p>
+          <span class="feature-link">Revisión entre pares <b>→</b></span>
           <div class="feature-demo">
             <span class="demo-review">✓</span>
             <span><b>Avance revisado</b><small>Estado visible para el equipo</small></span>
@@ -130,15 +127,14 @@
           <ul>
             <li><span>✓</span><div><b>Definir la actividad</b><small>Asignar responsable y acordar puntos.</small></div></li>
             <li><span>✓</span><div><b>Compartir el avance</b><small>Describir el trabajo y añadir evidencia.</small></div></li>
-            <li><span>✓</span><div><b>Revisar el resultado</b><small>El líder decide si el avance queda aprobado.</small></div></li>
+            <li><span>✓</span><div><b>Revisar el resultado</b><small>Un compañero valida el avance o dice qué corregir.</small></div></li>
           </ul>
-          <a class="landing-button landing-button-primary" routerLink="/registro">Empieza con tu equipo <span>→</span></a>
         </div>
         <div class="flow-preview">
           <div class="flow-head"><div><b>Actividad del proyecto</b><small>Ejemplo del flujo, sin datos de equipo</small></div><span>VISTA ILUSTRATIVA</span></div>
           <div class="flow-step"><span class="flow-number">01</span><div><b>Acuerdo de trabajo</b><small>Responsable y puntos acordados</small></div><span class="flow-state">Definido</span></div>
           <div class="flow-step"><span class="flow-number">02</span><div><b>Registro del avance</b><small>Descripción y evidencia adjunta</small></div><span class="flow-state flow-state-green">Enviado</span></div>
-          <div class="flow-step"><span class="flow-number">03</span><div><b>Validación del líder</b><small>Aprobación o rechazo del avance</small></div><span class="flow-state flow-state-purple">Revisión</span></div>
+          <div class="flow-step"><span class="flow-number">03</span><div><b>Revisión entre pares</b><small>Aprobación o rechazo del avance</small></div><span class="flow-state flow-state-purple">Revisión</span></div>
           <div class="flow-foot"><span>El estado se actualiza con la revisión</span><span class="flow-foot-check">✓</span></div>
         </div>
       </div>
@@ -154,13 +150,6 @@
       <div class="method-note"><b>Claridad en equipo</b><span>Responsables, puntos y estados en un mismo lugar.</span></div>
     </section>
 
-    <section class="cta-section">
-      <span class="cta-spark" aria-hidden="true">✦</span>
-      <h2>¿Listos para empezar a colaborar?</h2>
-      <p>Crea un proyecto, invita a tu equipo y acuerden cómo avanzar.</p>
-      <a class="landing-button landing-button-white" routerLink="/registro">Crear mi espacio de trabajo <span>→</span></a>
-      <small>¿Ya tienes una cuenta? <a routerLink="/login">Inicia sesión</a></small>
-    </section>
   </main>
 
   <footer class="landing-footer">
@@ -168,7 +157,6 @@
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>TeamSync</span>
     </a>
     <p>Contribuciones visibles. Equipos que avanzan.</p>
-    <div><a href="#features">Producto</a><a href="#demo">Cómo funciona</a><a href="#method">Metodología</a><a routerLink="/login">Iniciar sesión</a></div>
     <small>TeamSync · Colaboración con propósito</small>
   </footer>
 </div>
