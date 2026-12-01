@@ -63,9 +63,11 @@
         <h2>Mis proyectos</h2>
         <p>Espacios donde tu contribución hace la diferencia.</p>
       </div>
-      <button class="button" type="button" (click)="showProjectModal.set(true)">
-        <span class="plus">+</span> Nuevo proyecto
-      </button>
+      @if (!loading() && proyectoService.projects().length) {
+        <button class="button" type="button" (click)="showProjectModal.set(true)">
+          <span class="plus">+</span> Nuevo proyecto
+        </button>
+      }
     </div>
 
     @if (loading()) {
@@ -88,11 +90,6 @@
             </div>
           </a>
         }
-        <button class="new-project-card" type="button" (click)="showProjectModal.set(true)">
-          <span class="new-project-plus">+</span>
-          <strong>Crear otro proyecto</strong>
-          <span>Invita al equipo y empiecen a colaborar</span>
-        </button>
       </div>
     } @else {
       <div class="empty-state panel">

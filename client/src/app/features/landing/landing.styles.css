@@ -1,7 +1,7 @@
 .landing-page {
   background: var(--canvas);
   color: var(--navy);
-  overflow: hidden;
+  overflow-x: clip;
 }
 
 .landing-nav,
@@ -18,9 +18,16 @@
 
 .landing-nav {
   align-items: center;
+  background: var(--canvas);
   display: flex;
   height: 78px;
   justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  /* el fondo cubre también los márgenes laterales al desplazarse */
+  box-shadow: 0 0 0 100vmax var(--canvas);
+  clip-path: inset(0 -100vmax);
 }
 
 .brand {
@@ -923,37 +930,8 @@
   line-height: 1.5;
 }
 
-.cta-section {
-  background: var(--navy);
-  border-radius: 6px;
-  color: #fff;
-  margin: 0 auto 75px;
-  max-width: 1180px;
-  overflow: hidden;
-  padding: 52px 20px;
-  position: relative;
-  text-align: center;
-  width: calc(100% - 48px);
-}
 
-.cta-section::before,
-.cta-section::after {
-  border: 1px solid #ffffff20;
-  border-radius: 50%;
-  content: '';
-  height: 260px;
-  left: -120px;
-  position: absolute;
-  top: -145px;
-  width: 260px;
-}
 
-.cta-section::after {
-  bottom: -155px;
-  left: auto;
-  right: -120px;
-  top: auto;
-}
 
 .cta-spark {
   align-items: center;
@@ -967,16 +945,7 @@
   width: 43px;
 }
 
-.cta-section h2 {
-  font-size: clamp(25px, 4vw, 34px);
-  letter-spacing: -1px;
-  margin: 12px 0;
-}
 
-.cta-section p {
-  color: var(--lavender);
-  font-size: 11px;
-}
 
 .landing-button-white {
   background: #fff;
@@ -988,17 +957,7 @@
   background: var(--canvas);
 }
 
-.cta-section > small {
-  color: var(--line);
-  display: block;
-  font-size: 9px;
-  margin-top: 9px;
-}
 
-.cta-section > small a {
-  color: #fff;
-  font-weight: 700;
-}
 
 .landing-footer {
   align-items: center;
@@ -1118,13 +1077,28 @@
     height: 66px;
   }
 
-  .landing-links,
-  .landing-login {
+  .landing-links {
     display: none;
   }
 
+  /* Solo el ícono de la marca, para que quepan «Iniciar sesión» y «Crear cuenta» */
+  .landing-nav .brand > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
   .landing-actions {
+    gap: 14px;
     margin-left: auto;
+  }
+
+  .landing-login {
+    font-size: 14px;
+    white-space: nowrap;
   }
 
   .landing-button-dark {
@@ -1276,11 +1250,6 @@
     padding: 15px 0 0;
   }
 
-  .cta-section {
-    margin-bottom: 48px;
-    padding: 42px 18px;
-    width: calc(100% - 32px);
-  }
 
   .landing-footer {
     align-items: start;

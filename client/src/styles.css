@@ -362,6 +362,10 @@ h3 {
   max-width: 380px;
 }
 
+.empty-state .button {
+  margin-top: 18px;
+}
+
 .modal-backdrop {
   align-items: center;
   background: rgba(27, 47, 36, 0.56);
