@@ -4,12 +4,16 @@ export interface Activity {
   responsable_id: number;
   nombre: string;
   descripcion: string | null;
-  puntos_acordados: number;
+  /** null mientras se vota si el líder decidió no mostrar su propuesta. */
+  puntos_acordados: number | null;
   estado: 'votacion' | 'pendiente' | 'completada';
   fase: number;
   votos_emitidos: number;
   votos_requeridos: number;
   mi_voto: number | null;
+  /** Fecha límite de entrega (AAAA-MM-DD) o null. */
+  fecha_limite: string | null;
+  propuesta_visible: boolean;
   creado_en: string;
 }
 

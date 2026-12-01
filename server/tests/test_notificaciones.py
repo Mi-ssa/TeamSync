@@ -18,7 +18,7 @@ def test_invitacion_y_union_al_equipo(client: TestClient):
     proyecto_id, usuarios, headers = equipo(client, "Lider", "Ana")
     # Ana recibió la invitación; el líder supo que se unió.
     assert "Te invitaron a «Proyecto»" in titulos(client, headers[1])
-    assert "Ana se unió a «Proyecto»" in titulos(client, headers[0])
+    assert "Ana aceptó tu invitación a «Proyecto»" in titulos(client, headers[0])
     invitacion = next(n for n in avisos(client, headers[1])["notificaciones"] if n["tipo"] == "invitacion")
     assert invitacion["enlace"] == "/dashboard"
 
@@ -38,7 +38,7 @@ def test_eventos_del_flujo_de_trabajo(client: TestClient):
     client.patch(f"/avances/{avance['id']}/revisar", json={"estado": "aprobado"}, headers=headers[0])
     ana_avisos = titulos(client, headers[1])
     assert "Aprobaron tu avance en «Maqueta»" in ana_avisos
-    assert "Ya puedes hacer tu check-in de la fase 1" in ana_avisos
+    assert "Ya puedes hacer tu revisión entre pares de la fase 1" in ana_avisos
 
     # El avance del líder lo revisa otro integrante: a ella le llega el aviso.
     propia = actividad(client, proyecto_id, headers[0], lider["id"], 2, "Guion")

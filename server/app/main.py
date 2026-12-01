@@ -47,6 +47,9 @@ _CAMPOS = {
     "porcentaje_minimo": "El porcentaje mínimo",
     "dias_inactividad": "Los días de inactividad",
     "fase": "La fase",
+    "fecha_limite": "La fecha límite",
+    "propuesta_visible": "La opción de mostrar la propuesta",
+    "q": "La búsqueda",
 }
 
 
@@ -73,6 +76,9 @@ def _mensaje_error(error: dict) -> str:
         "bool_parsing": "debe ser sí o no",
         "literal_error": "no es un valor permitido",
         "string_type": "debe ser texto",
+        "date_from_datetime_parsing": "debe ser una fecha válida",
+        "date_parsing": "debe ser una fecha válida",
+        "date_type": "debe ser una fecha válida",
     }
     if tipo == "json_invalid":
         return "La solicitud no tiene un formato válido."

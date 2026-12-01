@@ -7,6 +7,7 @@ control, longitudes máximas, contraseñas razonables y enlaces solo http(s).
 
 import re
 import unicodedata
+from datetime import date, datetime, timedelta, timezone
 from typing import Annotated
 from urllib.parse import urlparse
 
@@ -91,6 +92,18 @@ def _correo(valor: str) -> str:
     return valor.strip().lower() if isinstance(valor, str) else valor
 
 
+def _validar_fecha_limite(valor: date | None) -> date | None:
+    if valor is None:
+        return None
+    hoy = datetime.now(timezone.utc).date()
+    # Un día de margen por la diferencia de zona horaria entre el navegador y el servidor.
+    if valor < hoy - timedelta(days=1):
+        raise ValueError("no puede ser una fecha pasada")
+    if valor > hoy + timedelta(days=730):
+        raise ValueError("no puede ser más de dos años después de hoy")
+    return valor
+
+
 Correo = Annotated[
     str,
     BeforeValidator(_correo),
@@ -101,3 +114,4 @@ ContrasenaLogin = Annotated[str, Field(min_length=1, max_length=128)]
 UrlEvidencia = Annotated[str | None, AfterValidator(_validar_url)]
 # Puntos: positivos, finitos y con un tope razonable; se redondean a 2 decimales.
 Puntos = Annotated[float, Field(gt=0, le=1000, allow_inf_nan=False), AfterValidator(lambda v: round(v, 2))]
+FechaLimite = Annotated[date | None, AfterValidator(_validar_fecha_limite)]

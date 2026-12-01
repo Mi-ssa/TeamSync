@@ -59,7 +59,7 @@ def evaluar_par(
     if not checkin_abierto(session, proyecto_id, proyecto.fase_actual):
         raise HTTPException(
             status_code=409,
-            detail="El check-in se abre cuando hay al menos una actividad aprobada en la fase",
+            detail="La revisión entre pares se abre cuando hay al menos una actividad aprobada en la fase",
         )
     if payload.evaluado_id == usuario.id:
         raise HTTPException(status_code=400, detail="No puedes evaluarte a ti mismo")

@@ -4,13 +4,14 @@ import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAX_PUNTOS, hasLetter, noBlank } from '../../core/validators';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin, interval } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, finalize, forkJoin, interval, of, switchMap } from 'rxjs';
+import { HelpTipComponent } from '../../core/help-tip.component';
 import { apiErrorMessage } from '../../core/api-error';
 import { ActividadService } from '../../core/actividad.service';
 import { AuthService } from '../../core/auth.service';
 import { Activity, MyThanks, Progress } from '../../core/models/activity.model';
 import { Project, ProjectMember } from '../../core/models/project.model';
-import { ProyectoService } from '../../core/proyecto.service';
+import { InviteCandidate, ProyectoService } from '../../core/proyecto.service';
 import { ContributionPanelComponent } from './contribution-panel.component';
 
 type ProjectView = 'resumen' | 'actividades' | 'integrantes' | 'contribuciones';
@@ -24,7 +25,7 @@ interface AttentionItem {
 @Component({
   selector: 'app-project-detail',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, ContributionPanelComponent],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, ContributionPanelComponent, HelpTipComponent],
   templateUrl: './project-detail.component.html',
   styleUrl: './project-detail.component.css',
 })
@@ -45,6 +46,12 @@ export class ProjectDetailComponent implements OnInit {
   readonly inviting = signal(false);
   readonly showActivityForm = signal(false);
   readonly creatingActivity = signal(false);
+  readonly activityError = signal('');
+  readonly candidates = signal<InviteCandidate[]>([]);
+  readonly candidateQuery = signal('');
+  private readonly candidateSearch = new Subject<string>();
+  /** Fecha de hoy (AAAA-MM-DD, hora local) para no permitir fechas límite pasadas. */
+  readonly today = localDate(new Date());
   readonly activeAdvanceActivity = signal<number | null>(null);
   readonly sendingAdvance = signal(false);
   readonly reviewingAdvance = signal<number | null>(null);
@@ -89,7 +96,9 @@ export class ProjectDetailComponent implements OnInit {
         }
       }
       if (this.canSubmitAdvance(activity) && activity.responsable_id === me) {
-        items.push({ key: `a${activity.id}`, icon: '↗', text: `Registra tu avance en «${activity.nombre}»` });
+        const dl = this.deadlineState(activity);
+        const when = dl === 'late' ? ' (fecha límite vencida)' : dl === 'soon' ? ` (entrega el ${activity.fecha_limite})` : '';
+        items.push({ key: `a${activity.id}`, icon: dl === 'late' ? '⚠' : '↗', text: `Registra tu avance en «${activity.nombre}»${when}` });
       }
     }
     return items;
@@ -106,7 +115,7 @@ export class ProjectDetailComponent implements OnInit {
       .activities()
       .filter((activity) => activity.estado !== 'votacion')
       .reduce(
-      (total, activity) => total + activity.puntos_acordados,
+      (total, activity) => total + (activity.puntos_acordados ?? 0),
       0,
     ),
   );
@@ -114,7 +123,7 @@ export class ProjectDetailComponent implements OnInit {
     this.activityService
       .activities()
       .filter((activity) => activity.estado === 'completada')
-      .reduce((total, activity) => total + activity.puntos_acordados, 0),
+      .reduce((total, activity) => total + (activity.puntos_acordados ?? 0), 0),
   );
   readonly overallProgress = computed(() =>
     this.totalPoints() > 0
@@ -131,6 +140,8 @@ export class ProjectDetailComponent implements OnInit {
     descripcion: ['', Validators.maxLength(1000)],
     puntos_acordados: [1, [Validators.required, Validators.min(0.5), Validators.max(MAX_PUNTOS)]],
     responsable_id: ['', Validators.required],
+    fecha_limite: [''],
+    propuesta_visible: [true],
   });
   readonly advanceForm = this.fb.nonNullable.group({
     descripcion: ['', [Validators.required, Validators.maxLength(4000), noBlank]],
@@ -148,6 +159,15 @@ export class ProjectDetailComponent implements OnInit {
         this.loadProject(id);
       }
     });
+    // Sugerencias de correo mientras el líder escribe (espera a que deje de teclear).
+    this.candidateSearch
+      .pipe(
+        debounceTime(250),
+        distinctUntilChanged(),
+        switchMap((q) => (q.length >= 3 && this.projectId ? this.projects.searchCandidates(this.projectId, q) : of([]))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({ next: (list) => this.candidates.set(list), error: () => this.candidates.set([]) });
     // Sincronización automática: lo que hacen los demás integrantes aparece solo.
     interval(5000)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -226,7 +246,7 @@ export class ProjectDetailComponent implements OnInit {
     return {
       total: mine.length,
       done: done.length,
-      points: done.reduce((total, a) => total + a.puntos_acordados, 0),
+      points: done.reduce((total, a) => total + (a.puntos_acordados ?? 0), 0),
     };
   }
 
@@ -283,7 +303,7 @@ export class ProjectDetailComponent implements OnInit {
   }
 
   voteValue(activity: Activity): number {
-    return this.voteDrafts()[activity.id] ?? activity.mi_voto ?? activity.puntos_acordados;
+    return this.voteDrafts()[activity.id] ?? activity.mi_voto ?? activity.puntos_acordados ?? 1;
   }
 
   setVote(activity: Activity, value: string): void {
@@ -329,6 +349,41 @@ export class ProjectDetailComponent implements OnInit {
     );
   }
 
+  onInviteInput(value: string): void {
+    const q = value.trim().toLowerCase();
+    this.candidateQuery.set(q);
+    if (q.length < 3) {
+      this.candidates.set([]);
+    }
+    this.candidateSearch.next(q);
+  }
+
+  pickCandidate(candidate: InviteCandidate): void {
+    this.inviteForm.controls.correo.setValue(candidate.correo);
+    this.candidates.set([]);
+    this.candidateQuery.set('');
+  }
+
+  /** El correo escrito completo no corresponde a ninguna cuenta disponible. */
+  noAccountFound(): boolean {
+    const q = this.candidateQuery();
+    return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(q) && !this.candidates().some((c) => c.correo === q);
+  }
+
+  /** Estado de la fecha límite de una actividad todavía sin aprobar. */
+  deadlineState(activity: Activity): 'late' | 'soon' | 'ok' | null {
+    if (!activity.fecha_limite || activity.estado === 'completada') {
+      return null;
+    }
+    const days = Math.round(
+      (new Date(activity.fecha_limite + 'T00:00:00').getTime() - new Date(this.today + 'T00:00:00').getTime()) / 86400000,
+    );
+    if (this.pendingAdvances(activity).length) {
+      return 'ok';
+    }
+    return days < 0 ? 'late' : days <= 2 ? 'soon' : 'ok';
+  }
+
   invite(): void {
     if (this.inviteForm.invalid || this.inviting()) {
       this.inviteForm.markAllAsTouched();
@@ -342,6 +397,8 @@ export class ProjectDetailComponent implements OnInit {
       .subscribe({
         next: () => {
           this.inviteForm.reset();
+          this.candidates.set([]);
+          this.candidateQuery.set('');
           this.inviteMessage.set('Invitación enviada. Tu compañero la verá en su panel.');
         },
         error: (error: unknown) =>
@@ -355,6 +412,17 @@ export class ProjectDetailComponent implements OnInit {
       return;
     }
     const form = this.activityForm.getRawValue();
+    this.activityError.set('');
+    const key = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
+    const fase = this.project()?.fase_actual;
+    if (this.activityService.activities().some((a) => a.fase === fase && key(a.nombre) === key(form.nombre))) {
+      this.activityError.set(`Ya existe una actividad llamada «${form.nombre.trim()}» en esta fase.`);
+      return;
+    }
+    if (form.fecha_limite && form.fecha_limite < this.today) {
+      this.activityError.set('La fecha límite no puede ser una fecha pasada.');
+      return;
+    }
     this.creatingActivity.set(true);
     this.activityService
       .create(this.projectId, {
@@ -362,6 +430,8 @@ export class ProjectDetailComponent implements OnInit {
         descripcion: form.descripcion.trim() || null,
         puntos_acordados: Number(form.puntos_acordados),
         responsable_id: Number(form.responsable_id),
+        fecha_limite: form.fecha_limite || null,
+        propuesta_visible: form.propuesta_visible,
       })
       .pipe(finalize(() => this.creatingActivity.set(false)))
       .subscribe({
@@ -370,11 +440,18 @@ export class ProjectDetailComponent implements OnInit {
             error: (error: unknown) =>
               this.error.set(apiErrorMessage(error, 'No se pudieron cargar los avances.')),
           });
-          this.activityForm.reset({ nombre: '', descripcion: '', puntos_acordados: 1, responsable_id: '' });
+          this.activityForm.reset({
+            nombre: '',
+            descripcion: '',
+            puntos_acordados: 1,
+            responsable_id: '',
+            fecha_limite: '',
+            propuesta_visible: true,
+          });
           this.showActivityForm.set(false);
         },
         error: (error: unknown) =>
-          this.error.set(apiErrorMessage(error, 'No se pudo crear la actividad.')),
+          this.activityError.set(apiErrorMessage(error, 'No se pudo crear la actividad.')),
       });
   }
 
@@ -487,4 +564,10 @@ export class ProjectDetailComponent implements OnInit {
     }
     this.review(progress, activityId, 'rechazado', comentario);
   }
+}
+
+/** AAAA-MM-DD según la hora local del navegador. */
+function localDate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }

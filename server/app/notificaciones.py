@@ -100,7 +100,60 @@ def generar_recordatorios(session: Session, usuario_id: int) -> None:
                 clave=f"recordatorio-avance-{proyecto.id}-{hoy}",
             )
 
-        # 2) Check-in abierto con compañeros sin calificar
+        # 1b) Fechas límite de entrega: aviso dos días antes, el día de la entrega y si ya venció
+        fecha_hoy = datetime.now(timezone.utc).date()
+        con_avance_pendiente = {
+            av.actividad_id
+            for av in session.exec(
+                select(Avance).where(
+                    Avance.actividad_id.in_([a.id for a in actividades] or [0]), Avance.estado == "pendiente"
+                )
+            ).all()
+        }
+        sin_entregar = [
+            a
+            for a in actividades
+            if a.fecha_limite is not None and a.estado == "pendiente" and a.id not in con_avance_pendiente
+        ]
+        for actividad in sin_entregar:
+            if actividad.responsable_id != usuario_id:
+                continue
+            dias = (actividad.fecha_limite - fecha_hoy).days
+            if dias > 2:
+                continue
+            if dias < 0:
+                titulo = f"Se venció la entrega de «{actividad.nombre}»"
+                cuerpo = f"La fecha límite fue el {actividad.fecha_limite.strftime('%d/%m/%Y')}. Envía tu avance cuanto antes."
+            else:
+                cuando = {0: "hoy", 1: "mañana"}.get(dias, f"en {dias} días")
+                titulo = f"La entrega de «{actividad.nombre}» vence {cuando}"
+                cuerpo = f"Fecha límite: {actividad.fecha_limite.strftime('%d/%m/%Y')}. Registra tu avance a tiempo."
+            notificar(
+                session,
+                usuario_id,
+                "recordatorio",
+                titulo,
+                cuerpo,
+                enlace_proyecto(proyecto.id, "actividades"),
+                clave=f"fecha-limite-{actividad.id}-{'vencida' if dias < 0 else dias}-{hoy}",
+            )
+        if participacion.rol == "lider":
+            vencidas = [
+                a for a in sin_entregar if a.responsable_id != usuario_id and a.fecha_limite < fecha_hoy
+            ]
+            if vencidas:
+                lista = ", ".join(f"«{a.nombre}»" for a in vencidas[:3]) + ("…" if len(vencidas) > 3 else "")
+                notificar(
+                    session,
+                    usuario_id,
+                    "recordatorio",
+                    f"{len(vencidas)} entrega{'s' if len(vencidas) != 1 else ''} vencida{'s' if len(vencidas) != 1 else ''} en «{proyecto.nombre}»",
+                    f"Sin avance después de la fecha límite: {lista}.",
+                    enlace_proyecto(proyecto.id, "actividades"),
+                    clave=f"vencidas-lider-{proyecto.id}-{hoy}",
+                )
+
+        # 2) Revisión entre pares abierta con compañeros sin calificar
         if not any(a.estado == "completada" for a in actividades):
             continue
         companeros = set(ids_miembros(session, proyecto.id, excepto=usuario_id))
@@ -122,7 +175,7 @@ def generar_recordatorios(session: Session, usuario_id: int) -> None:
                 "recordatorio",
                 "No olvides calificar a tus compañeros",
                 (
-                    f"Te falta evaluar a {faltan} compañero{'s' if faltan != 1 else ''} en el check-in "
+                    f"Te falta evaluar a {faltan} compañero{'s' if faltan != 1 else ''} en la revisión entre pares "
                     f"de la fase {proyecto.fase_actual} de «{proyecto.nombre}»."
                 ),
                 enlace_proyecto(proyecto.id, "contribuciones"),

@@ -1,7 +1,7 @@
 <section class="panel contribution-panel" id="contribuciones" aria-labelledby="contribution-title">
   <div class="section-header">
     <div>
-      <span class="eyebrow">{{ concluded() ? 'PROYECTO CONCLUIDO' : 'FASE ' + project().fase_actual + ' · CHECK-IN' }}</span>
+      <span class="eyebrow">{{ concluded() ? 'PROYECTO CONCLUIDO' : 'FASE ' + project().fase_actual + ' · REVISIÓN ENTRE PARES' }}</span>
       <h2 id="contribution-title">Contribuciones y cierre de fase</h2>
     </div>
     <button class="button button-secondary button-small" type="button" [disabled]="loading()" (click)="load(true)">
@@ -24,7 +24,7 @@
 
       <div class="fair-share-chips">
         <span><small>Puntos de la fase</small><b>{{ data.puntos_fase }}</b></span>
-        <span><small>Parte justa por persona</small><b>{{ data.parte_justa }}</b></span>
+        <span><small>Parte justa por persona <app-help-tip label="Parte justa" text="Es el total de puntos acordados de la fase dividido entre el número de integrantes: lo que le tocaría aportar a cada quien si el trabajo se repartiera parejo." /></small><b>{{ data.parte_justa }}</b></span>
         <span><small>Mínimo para cerrar</small><b>{{ data.porcentaje_minimo }}%</b></span>
       </div>
 
@@ -34,9 +34,9 @@
             <tr>
               <th scope="col">Integrante</th>
               <th scope="col">Aprobados</th>
-              <th scope="col">Validados por pares</th>
+              <th scope="col">Validados por pares <app-help-tip label="Validados por pares" text="Puntos aprobados que la mayoría de tus compañeros confirmó en su revisión entre pares. Son los que cuentan para la parte justa y para la declaración final." /></th>
               <th scope="col">Contra su parte justa</th>
-              <th scope="col">Check-in</th>
+              <th scope="col">Revisión entre pares</th>
             </tr>
           </thead>
           <tbody>
@@ -77,13 +77,13 @@
         </table>
       </div>
       @if (!isLeader()) {
-        <p class="contribution-hint">Tu resultado es privado: solo tú y el líder lo ven. Tus puntos cuentan como validados cuando la mayoría de tus compañeros confirma tu aporte en su check-in.</p>
+        <p class="contribution-hint">Tu resultado es privado: solo tú y el líder lo ven. Tus puntos cuentan como validados cuando la mayoría de tus compañeros confirma tu aporte en su revisión entre pares.</p>
       }
 
       @if (peers().length && !data.checkin_abierto) {
         <div class="check-in-closed">
-          <strong>El check-in de la fase {{ data.fase }} todavía no abre</strong>
-          <p>En el check-in cada integrante confirma que los avances aprobados de sus compañeros reflejan lo que realmente aportaron, y los califica en comunicación, calidad y compromiso. Esa confirmación es la que convierte los puntos aprobados en <b>puntos validados</b>. Se abre en cuanto haya al menos una actividad aprobada en la fase.</p>
+          <strong>La revisión entre pares de la fase {{ data.fase }} todavía no abre</strong>
+          <p>En la revisión entre pares cada integrante confirma que los avances aprobados de sus compañeros reflejan lo que realmente aportaron, y los califica en comunicación, calidad y compromiso. Esa confirmación es la que convierte los puntos aprobados en <b>puntos validados</b>. Se abre en cuanto haya al menos una actividad aprobada en la fase.</p>
         </div>
       }
 
@@ -91,7 +91,7 @@
         <div class="check-in">
           <div class="check-in-heading">
             <div>
-              <h3>Tu check-in de la fase {{ data.fase }}</h3>
+              <h3>Tu revisión entre pares de la fase {{ data.fase }} <app-help-tip label="Revisión entre pares" text="Confirma si los avances aprobados de cada compañero reflejan lo que de verdad aportó y califícalo del 1 al 5. Tus comentarios le llegan sin tu nombre cuando el líder cierra la fase." /></h3>
               <p>Confirma si los avances aprobados de cada compañero reflejan lo que realmente aportó.</p>
               <p class="check-in-guide">Para comentar: describe una acción concreta y qué efecto tuvo en el equipo; habla de lo que hizo, no de cómo es la persona. Cada quien verá lo que recibió cuando el líder cierre la fase.</p>
             </div>
@@ -150,7 +150,7 @@
               </ul>
             </div>
           } @else if (data.puede_cerrar) {
-            <p class="phase-ready">✓ Todos cumplen su parte justa y terminaron su check-in.</p>
+            <p class="phase-ready">✓ Todos cumplen su parte justa y terminaron su revisión entre pares.</p>
           }
           @if (confirming(); as action) {
             <div class="confirm-box" role="alertdialog" aria-label="Confirmar acción">
@@ -171,8 +171,8 @@
     @if (feedback(); as fb) {
       <div class="my-feedback" id="mi-retroalimentacion">
         <div class="my-feedback-heading">
-          <h3>Tu retroalimentación</h3>
-          <p>Lo que tus compañeros te dijeron en cada check-in. Se muestra al cerrar la fase y sin nombres.</p>
+          <h3>Tu retroalimentación <app-help-tip label="Retroalimentación" text="Promedios y comentarios que recibiste de tus compañeros en cada fase cerrada. Úsalos para saber qué mantener y qué mejorar en la siguiente fase." /></h3>
+          <p>Lo que tus compañeros te dijeron en cada revisión entre pares. Se muestra al cerrar la fase y sin nombres.</p>
         </div>
         @for (f of fb.fases; track f.fase) {
           <section class="feedback-phase" [attr.aria-label]="'Retroalimentación de la fase ' + f.fase">
@@ -231,7 +231,7 @@
         <div class="declaration-heading">
           <div>
             <span class="eyebrow">DOCUMENTO FINAL</span>
-            <h3>Declaración de contribución</h3>
+            <h3>Declaración de contribución <app-help-tip label="Declaración de contribución" text="Resumen final con los puntos validados de cada integrante. Cada quien la firma para dejar constancia de que está de acuerdo; puede imprimirse o guardarse en PDF para entregarla al docente." /></h3>
             <p>
               Proyecto «{{ decl.nombre_proyecto }}»{{ decl.concluido_en ? ', concluido el ' : '' }}{{ decl.concluido_en ? (decl.concluido_en | date: 'd MMM y') : '' }}.
               Total validado: {{ decl.puntos_totales }} puntos.

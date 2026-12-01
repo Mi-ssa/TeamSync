@@ -1,3 +1,4 @@
+import itertools
 from fastapi.testclient import TestClient
 
 from test_iteracion1 import client, login, register, test_engine  # noqa: F401 (fixtures)
@@ -16,7 +17,12 @@ def equipo(client: TestClient, *nombres: str) -> tuple[int, list[dict], list[dic
     return proyecto_id, usuarios, headers
 
 
-def actividad(client, proyecto_id, headers, responsable_id, puntos, nombre="Tarea") -> int:
+_consecutivo = itertools.count(1)
+
+
+def actividad(client, proyecto_id, headers, responsable_id, puntos, nombre=None) -> int:
+    # Cada actividad necesita un nombre distinto dentro de la fase (no se permiten duplicados).
+    nombre = nombre or f"Tarea {next(_consecutivo)}"
     respuesta = client.post(
         f"/proyectos/{proyecto_id}/actividades",
         json={"nombre": nombre, "puntos_acordados": puntos, "responsable_id": responsable_id},

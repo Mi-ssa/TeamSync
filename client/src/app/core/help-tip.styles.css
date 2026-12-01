@@ -1,0 +1,120 @@
+/* Puntos de ayuda («?») — paleta salvia neutra de styles.css */
+.help-tip {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 0.35rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.help-tip-button {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  flex: none;
+  cursor: help;
+}
+
+.help-tip-button:hover,
+.help-tip-button:focus-visible,
+.help-open .help-tip-button {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+  outline: none;
+}
+
+.help-tip-button:focus-visible {
+  box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.3);
+}
+
+.help-tip-bubble {
+  position: absolute;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(100% + 0.5rem);
+  width: max-content;
+  max-width: min(18rem, 80vw);
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  transform: translateX(-50%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+}
+
+.help-tip:hover .help-tip-bubble,
+.help-tip-button:focus-visible + .help-tip-bubble,
+.help-open .help-tip-bubble {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help-tip-bubble { transition: none; }
+}
+
+/* Sugerencias de correo al invitar */
+.invite-field { position: relative; }
+.email-suggestions {
+  position: absolute;
+  z-index: 30;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 0.25rem 0 0;
+  padding: 0.25rem;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+.email-suggestions button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.email-suggestions button:hover,
+.email-suggestions button:focus-visible,
+.email-suggestions button.active { background: var(--canvas); outline: none; }
+.email-suggestions small { color: var(--muted); }
+.email-hint { color: var(--muted); font-size: 0.8125rem; }
+
+/* Fecha límite en las tarjetas de actividad */
+.deadline { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8125rem; color: var(--muted); }
+.deadline.deadline-soon { color: var(--amber); font-weight: 600; }
+.deadline.deadline-late { color: var(--red); font-weight: 600; }
+.label-row { display: flex; align-items: center; gap: 0.35rem; }
+.activity-check { display: flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; align-self: end; padding-bottom: 0.6rem; }
+.activity-check label { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.activity-check input { width: auto; margin: 0; }
+.hidden-proposal { font-size: 0.8125rem; color: var(--muted); }

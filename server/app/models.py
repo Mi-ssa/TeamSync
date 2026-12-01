@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlmodel import Field, SQLModel
 
@@ -48,6 +48,9 @@ class Actividad(SQLModel, table=True):
     fase: int = 1
     # votacion -> el equipo acuerda los puntos; pendiente -> se puede trabajar; completada
     estado: str = "pendiente"
+    # Fecha límite para entregar el avance (opcional) y si el equipo ve la propuesta del líder al votar.
+    fecha_limite: date | None = None
+    propuesta_visible: bool = True
     creado_en: datetime = Field(default_factory=utc_now)
 
 

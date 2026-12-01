@@ -58,7 +58,7 @@
     @if (view() === 'resumen') {
     <section class="project-progress panel" aria-label="Progreso general del proyecto">
       <div class="progress-heading">
-        <div><span class="eyebrow">PROGRESO VALIDADO</span><h2>Avance del proyecto</h2></div>
+        <div><span class="eyebrow">PROGRESO VALIDADO</span><h2>Avance del proyecto <app-help-tip label="Avance del proyecto" text="Solo cuentan los puntos de actividades cuyo avance ya fue aprobado en la revisión entre pares. Lo que está en votación o en curso todavía no suma." /></h2></div>
         <strong>{{ overallProgress() }}%</strong>
       </div>
       <div
@@ -77,7 +77,7 @@
       <div class="overview-grid">
         <section class="panel attention-panel" aria-labelledby="attention-title">
           <span class="eyebrow">PARA TI</span>
-          <h2 id="attention-title">Lo que necesita tu atención</h2>
+          <h2 id="attention-title">Lo que necesita tu atención <app-help-tip label="Lo que necesita tu atención" text="Votos que te faltan, avances que te toca revisar, entregas cercanas a su fecha límite y avances que debes registrar." /></h2>
           @if (attention().length) {
             <ul class="attention-list">
               @for (item of attention(); track item.key) {
@@ -138,9 +138,9 @@
         <div class="section-header">
           <div>
             <span class="eyebrow">PLAN DE TRABAJO</span>
-            <h2>Actividades <span class="section-count">{{ activityService.activities().length }}</span></h2>
+            <h2>Actividades <span class="section-count">{{ activityService.activities().length }}</span> <app-help-tip label="Actividades" text="Cada actividad pasa por tres estados: en votación (el equipo acuerda cuántos puntos vale), en curso (la persona responsable registra su avance) y aprobada (otro integrante validó el avance)." /></h2>
           </div>
-          @if (isLeader() && !concluded()) {
+          @if (isLeader() && !concluded() && activityService.activities().length) {
             <button class="button button-secondary" type="button" (click)="toggleActivityForm()">
               <span class="plus">+</span> Nueva actividad
             </button>
@@ -167,7 +167,7 @@
               </div>
               <div class="activity-form-row">
                 <div class="field">
-                  <label for="activity-points">Puntos propuestos (tu voto)</label>
+                  <div class="label-row"><label for="activity-points">Puntos propuestos (tu voto)</label> <app-help-tip label="Puntos propuestos" text="Los puntos miden el esfuerzo que vale la actividad. Tu propuesta cuenta como tu voto; cuando vota el equipo se acuerda la mediana, así nadie impone el valor." /></div>
                   <input id="activity-points" type="number" min="0.5" max="1000" step="0.5" formControlName="puntos_acordados" />
                 </div>
                 <div class="field">
@@ -180,6 +180,19 @@
                   </select>
                 </div>
               </div>
+              <div class="activity-form-row">
+                <div class="field">
+                  <div class="label-row"><label for="activity-deadline">Fecha límite de entrega <span class="optional">(opcional)</span></label> <app-help-tip label="Fecha límite" text="TeamSync avisa a la persona responsable dos días antes y el mismo día. Si vence sin avance, se le notifica a ella y a ti." /></div>
+                  <input id="activity-deadline" type="date" formControlName="fecha_limite" [min]="today" />
+                </div>
+                <div class="activity-check">
+                  <label><input type="checkbox" formControlName="propuesta_visible" /> Mostrar mis puntos propuestos al equipo</label>
+                  <app-help-tip label="Mostrar propuesta" text="Si la ocultas, cada integrante vota sin ver tu número; así tu propuesta como líder no influye en su voto. Se revela al terminar la votación." />
+                </div>
+              </div>
+              @if (activityError()) {
+                <p class="field-error" role="alert">{{ activityError() }}</p>
+              }
               @if (activityForm.touched && activityForm.invalid) {
                 <p class="field-error">Completa el nombre (con letras), los puntos (de 0.5 a 1000) y el responsable.</p>
               }
@@ -205,6 +218,11 @@
                     <p class="activity-description">{{ activity.descripcion }}</p>
                   }
                   <div class="activity-meta">
+                    @if (deadlineState(activity); as dl) {
+                      <span class="deadline" [class.deadline-soon]="dl === 'soon'" [class.deadline-late]="dl === 'late'">
+                        <span aria-hidden="true">⏱</span> {{ activity.fecha_limite === today ? 'Entrega hoy' : (dl === 'late' ? 'Venció el ' : 'Entrega ') + (activity.fecha_limite + 'T00:00:00' | date: 'd MMM') }}
+                      </span>
+                    }
                     <span class="assignee"><span class="assignee-avatar">{{ memberName(activity.responsable_id).charAt(0).toUpperCase() }}</span>{{ memberName(activity.responsable_id) }}</span>
                     @if (activity.estado === 'votacion') {
                       <span class="points"><span aria-hidden="true">✦</span> {{ activity.votos_emitidos }}/{{ activity.votos_requeridos }} votos</span>
@@ -220,7 +238,13 @@
                       <strong>¿Cuántos puntos vale esta actividad?</strong>
                       Se acuerda la mediana cuando vota todo el equipo{{ isLeader() ? ', o cuando cierres la votación con mayoría' : '' }}.
                       @if (activity.mi_voto !== null) { Tu voto: <b>{{ activity.mi_voto }}</b>. }
+                      <app-help-tip label="Votación de puntos" text="La mediana es el valor de en medio de todos los votos: un voto muy alto o muy bajo no la mueve. Puedes cambiar tu voto mientras siga abierta." />
                     </p>
+                    @if (activity.puntos_acordados === null) {
+                      <p class="hidden-proposal">El líder decidió no mostrar su propuesta para no influir en tu voto.</p>
+                    } @else if (!isLeader()) {
+                      <p class="hidden-proposal">Propuesta del líder: {{ activity.puntos_acordados }} puntos.</p>
+                    }
                     <div class="vote-actions">
                       <label class="sr-only" [for]="'vote-' + activity.id">Puntos</label>
                       <input [id]="'vote-' + activity.id" type="number" min="0.5" max="1000" step="0.5" [value]="voteValue(activity)" (input)="setVote(activity, $any($event.target).value)" />
@@ -237,7 +261,7 @@
                     @for (progress of activityService.advances()[activity.id]; track progress.id) {
                       <div class="progress-item">
                         <div class="progress-item-heading">
-                          <span class="progress-label">AVANCE ENVIADO</span>
+                          <span class="progress-label">AVANCE ENVIADO <app-help-tip label="Revisión entre pares" text="Un integrante distinto a quien lo envió revisa el avance: si lo aprueba, los puntos se suman a su contribución; si lo rechaza, debe decir qué corregir." /></span>
                           <span class="progress-date">{{ progress.creado_en | date: 'd MMM, y' }}</span>
                         </div>
                         <p>{{ progress.descripcion }}</p>
@@ -348,7 +372,7 @@
             <span class="empty-icon">☷</span>
             <h3>Aún no hay actividades</h3>
             <p>{{ isLeader() ? 'Crea la primera actividad, acuerda sus puntos y asigna a una persona responsable.' : 'Cuando el líder agregue actividades, aparecerán aquí.' }}</p>
-            @if (isLeader()) {
+            @if (isLeader() && !concluded() && !showActivityForm()) {
               <button class="button" type="button" (click)="showActivityForm.set(true)">Crear primera actividad</button>
             }
           </div>
@@ -377,9 +401,32 @@
               <p>Recibirá la invitación en su tablero y se suma al aceptarla.</p>
             </div>
             <form class="invite-form" [formGroup]="inviteForm" (ngSubmit)="invite()">
-                <div class="field">
-                  <label for="invite-email">Correo electrónico</label>
-                  <input id="invite-email" type="email" formControlName="correo" maxlength="254" placeholder="compañero@equipo.com" />
+                <div class="field invite-field">
+                  <div class="label-row"><label for="invite-email">Correo electrónico</label> <app-help-tip label="Invitar" text="Escribe al menos 3 letras del correo o del nombre y elige a la persona de la lista. Solo aparecen cuentas registradas que todavía no están en el equipo." /></div>
+                  <input
+                    id="invite-email"
+                    type="email"
+                    formControlName="correo"
+                    maxlength="254"
+                    placeholder="compañero@equipo.com"
+                    autocomplete="off"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-controls="invite-suggestions"
+                    [attr.aria-expanded]="candidates().length > 0"
+                    (input)="onInviteInput($any($event.target).value)"
+                  />
+                  @if (candidates().length) {
+                    <ul class="email-suggestions" id="invite-suggestions" role="listbox" aria-label="Cuentas registradas">
+                      @for (c of candidates(); track c.id) {
+                        <li role="option" [attr.aria-selected]="false">
+                          <button type="button" (click)="pickCandidate(c)"><strong>{{ c.nombre }}</strong> <small>{{ c.correo }}</small></button>
+                        </li>
+                      }
+                    </ul>
+                  } @else if (noAccountFound()) {
+                    <small class="email-hint">No hay una cuenta disponible con ese correo. Pídele que se registre primero.</small>
+                  }
                 </div>
                 <button class="button invite-button" type="submit" [disabled]="inviting()">{{ inviting() ? 'Enviando…' : 'Enviar invitación' }}</button>
               </form>
